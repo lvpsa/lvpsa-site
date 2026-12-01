@@ -2032,6 +2032,10 @@ async function supprimerEquipe(equipe) {
     await deleteDoc(doc(db, collectionSource, equipe.id));
 
     // Envoyer la demande de suppression à Google Sheets
+
+    console.log("SOURCE DE L'ÉQUIPE :", collectionSource);
+    console.log("ID DE L'ÉQUIPE :", equipe.id);
+    
     if (collectionSource === "Equipes") {
             fetch(inscriptionUrl, {
         method: "POST",
