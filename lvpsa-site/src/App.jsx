@@ -2033,12 +2033,9 @@ async function supprimerEquipe(equipe) {
 
     // Envoyer la demande de suppression à Google Sheets
     if (collectionSource === "Equipes") {
-      await fetch(inscriptionUrl, {
+            fetch(inscriptionUrl, {
         method: "POST",
         mode: "no-cors",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8",
-        },
         body: JSON.stringify({
           type: "supprimerEquipe",
           equipeId: equipe.id,
