@@ -2011,11 +2011,12 @@ function Admin() {
   const [historiqueRemplacements, setHistoriqueRemplacements] = useState([]);
 
   
+
 async function supprimerEquipe(equipe) {
   const nom = nomEquipeGlobal(equipe);
 
   const confirmation = window.confirm(
-    `Voulez-vous vraiment supprimer l'équipe "${nom}" ? Cette action est irréversible.`
+    `Voulez-vous vraiment supprimer l'équipe "${nom}" de Firebase et Google Sheets ? Cette action est irréversible.`
   );
 
   if (!confirmation) return;
@@ -2027,80 +2028,38 @@ async function supprimerEquipe(equipe) {
       throw new Error("Collection ou identifiant de l'équipe introuvable.");
     }
 
+    // Supprimer de Firebase
     await deleteDoc(doc(db, collectionSource, equipe.id));
 
+    // Envoyer la demande de suppression à Google Sheets
+    if (collectionSource === "Equipes") {
+      await fetch(inscriptionUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: JSON.stringify({
+          type: "supprimerEquipe",
+          equipeId: equipe.id,
+        }),
+      });
+    }
+
+    // Actualiser la liste Admin
     const equipesActualisees = await chargerEquipesLVPSA();
     setEquipes(equipesActualisees);
 
-    alert(`L'équipe "${nom}" a été supprimée de Firebase.`);
+    alert(
+      `L'équipe "${nom}" a été supprimée de Firebase. La demande de suppression a été envoyée à Google Sheets.`
+    );
+
   } catch (error) {
     console.error("Erreur suppression équipe :", error);
-    alert("Impossible de supprimer cette équipe. Vérifiez la console.");
+    alert("Erreur lors de la suppression de l'équipe.");
   }
 }
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-
-      if (currentUser) {
-        const userSnap = await getDoc(doc(db, "users", currentUser.uid));
-
-        if (userSnap.exists()) {
-          setUserData(userSnap.data());
-        }
-
-        const statutSnap = await getDoc(doc(db, "settings", "matchStatus"));
-
-        if (statutSnap.exists()) {
-          setStatut(statutSnap.data());
-        }
-      } else {
-        setUserData(null);
-      }
-
-      setChargement(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-  const chargerAdmin = async () => {
-    if (!userData?.isAdmin) return;
-
-    const membresSnap = await getDocs(collection(db, "users"));
-    const remplacementsSnap = await getDocs(collection(db, "remplacements"));
-    const historiqueSnap = await getDocs(collection(db, "historiqueRemplacements"));
-    const equipesChargees = await chargerEquipesLVPSA();
-
-    const listeMembres = membresSnap.docs.map((docItem) => ({
-  id: docItem.id,
-  ...docItem.data(),
-}));
-
-const listeRemplacementsFirestore = remplacementsSnap.docs.map((docItem) => ({
-  id: docItem.id,
-  ...docItem.data(),
-}));
-
-setMembres(listeMembres);
-
-setEquipes(equipesChargees);
-
-setRemplacements(
-  fusionnerRemplacementsGlobal(listeRemplacementsFirestore, listeMembres)
-);
-    setHistoriqueRemplacements(
-      historiqueSnap.docs.map((docItem) => ({
-        id: docItem.id,
-        ...docItem.data(),
-      }))
-    );
-  };
-
-  chargerAdmin();
-}, [userData]);
   async function sauvegarder() {
     await setDoc(doc(db, "settings", "matchStatus"), statut);
     alert("Statut mis à jour !");
