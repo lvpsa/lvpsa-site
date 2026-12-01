@@ -2009,7 +2009,36 @@ function Admin() {
   const [equipes, setEquipes] = useState([]);
   const [remplacements, setRemplacements] = useState([]);
   const [historiqueRemplacements, setHistoriqueRemplacements] = useState([]);
+
   
+async function supprimerEquipe(equipe) {
+  const nom = nomEquipeGlobal(equipe);
+
+  const confirmation = window.confirm(
+    `Voulez-vous vraiment supprimer l'équipe "${nom}" ? Cette action est irréversible.`
+  );
+
+  if (!confirmation) return;
+
+  try {
+    const collectionSource = equipe.sourceCollection;
+
+    if (!collectionSource || !equipe.id) {
+      throw new Error("Collection ou identifiant de l'équipe introuvable.");
+    }
+
+    await deleteDoc(doc(db, collectionSource, equipe.id));
+
+    const equipesActualisees = await chargerEquipesLVPSA();
+    setEquipes(equipesActualisees);
+
+    alert(`L'équipe "${nom}" a été supprimée de Firebase.`);
+  } catch (error) {
+    console.error("Erreur suppression équipe :", error);
+    alert("Impossible de supprimer cette équipe. Vérifiez la console.");
+  }
+}
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
@@ -2571,9 +2600,21 @@ const membresSansEquipe = membres.filter((membre) => {
                     key={equipe.id}
                     className="rounded-2xl border border-white/10 bg-black/20 p-5"
                   >
-                    <h3 className="text-2xl font-black text-white">
-                      {equipe.nom}
-                    </h3>
+                    
+<div className="flex flex-wrap items-center justify-between gap-3">
+  <h3 className="text-2xl font-black text-white">
+    {equipe.nom}
+  </h3>
+
+  <button
+    type="button"
+    onClick={() => supprimerEquipe(equipe)}
+    className="rounded-full bg-red-600 px-5 py-2 text-sm font-bold text-white hover:bg-red-500"
+  >
+    Supprimer
+  </button>
+</div>
+
 
                     <p className="mt-2 text-slate-300">
                       Capitaine : {capitaineNomGlobal(equipe)}
